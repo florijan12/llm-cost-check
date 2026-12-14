@@ -1,5 +1,7 @@
 # LLM Cost Check: a GitHub Action that flags wasted LLM tokens in pull requests
 
+[![LLM costs checked](https://img.shields.io/badge/LLM_costs-checked-0f766e?logo=githubactions&logoColor=white)](https://lesspertoken.com/check/)
+
 Catch the code changes that quietly raise your Claude, OpenAI or Gemini bill **before they merge**. On every pull request, this Action scans the changed files and leaves one comment with each problem: the file, the line, why it costs money, and the fix.
 
 - **Free**, open source (MIT), no API key, no account.
@@ -72,6 +74,16 @@ Re-runs update the same comment instead of adding new ones, and a pull request w
 Want the check to block merges? Use the output, for example a later step with `if: steps.cost.outputs.high != '0'` that runs `exit 1`.
 
 **Pull requests from forks:** GitHub doesn't let workflows comment on them, so the findings appear in the job summary and as annotations instead.
+
+## Show it in your README
+
+Using the Action? Add this badge so visitors know your LLM calls are checked for wasted tokens:
+
+[![LLM costs checked](https://img.shields.io/badge/LLM_costs-checked-0f766e?logo=githubactions&logoColor=white)](https://lesspertoken.com/check/)
+
+```markdown
+[![LLM costs checked](https://img.shields.io/badge/LLM_costs-checked-0f766e?logo=githubactions&logoColor=white)](https://lesspertoken.com/check/)
+```
 
 ## Good to know
 
