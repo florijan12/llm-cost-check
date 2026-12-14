@@ -1,0 +1,16 @@
+# Runs this repo's own Action on its pull requests, so every change is tested on a real PR.
+name: Self-test
+on: pull_request
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: cost
+        uses: ./
+      - run: echo "findings=${{ steps.cost.outputs.findings }} high=${{ steps.cost.outputs.high }}"

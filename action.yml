@@ -1,0 +1,27 @@
+name: "LessPerToken LLM Cost Check"
+description: "Flags wasted LLM tokens in pull requests: missing prompt caching, broken caches, no output limits, growing histories."
+author: "LessPerToken"
+branding:
+  icon: "dollar-sign"
+  color: "green"
+inputs:
+  token:
+    description: "Token used to read the pull request's files and post the comment."
+    required: false
+    default: ${{ github.token }}
+  comment:
+    description: "Post (and keep updating) one comment on the pull request. Set to false for annotations and the job summary only."
+    required: false
+    default: "true"
+  scope:
+    description: "changed: report findings in the files the pull request changes. all: report findings anywhere in the repo."
+    required: false
+    default: "changed"
+outputs:
+  findings:
+    description: "Number of findings reported."
+  high:
+    description: "Number of high-severity findings reported."
+runs:
+  using: "node24"
+  main: "src/index.js"
