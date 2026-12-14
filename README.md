@@ -61,6 +61,7 @@ Re-runs update the same comment instead of adding new ones, and a pull request w
 |---|---|---|
 | `scope` | `changed` | `changed` reports findings in the files the pull request touches; `all` reports the whole repo |
 | `comment` | `true` | `false` skips the comment and keeps annotations and the job summary |
+| `ignore` | (empty) | Comma-separated folders or files to skip, such as `vendor/,scripts/old.py`. `node_modules`, `dist`, `build`, tests and examples are always skipped |
 | `token` | `${{ github.token }}` | Token for reading the pull request's files and commenting |
 
 | Output | Meaning |

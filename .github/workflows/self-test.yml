@@ -13,4 +13,6 @@ jobs:
       - uses: actions/checkout@v4
       - id: cost
         uses: ./
+        with:
+          ignore: src/   # the Action's own source mentions cache_control in its fix text
       - run: echo "findings=${{ steps.cost.outputs.findings }} high=${{ steps.cost.outputs.high }}"

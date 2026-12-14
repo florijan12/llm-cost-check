@@ -17,6 +17,10 @@ inputs:
     description: "changed: report findings in the files the pull request changes. all: report findings anywhere in the repo."
     required: false
     default: "changed"
+  ignore:
+    description: "Comma-separated folders or files to skip, for example vendor/,scripts/legacy.py. node_modules, dist, build, tests and examples are always skipped."
+    required: false
+    default: ""
 outputs:
   findings:
     description: "Number of findings reported."

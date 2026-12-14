@@ -20,7 +20,7 @@ const log = (s) => process.stdout.write(s + "\n");
 const escData = (s) => String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 const escProp = (s) => escData(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
 
-function listFiles(root) {
+function listFiles(root, ignore) {
   let paths;
   try {
     paths = execFileSync("git", ["-C", root, "ls-files", "-z"], { maxBuffer: 1 << 28 }).toString().split("\0").filter(Boolean);
@@ -37,6 +37,7 @@ function listFiles(root) {
   const out = [];
   for (const p of paths) {
     if (!core.CODE.test(p) || core.SKIP.test(p) || core.MINIFIED.test(p)) continue;
+    if (ignore.some((pre) => p === pre || p.startsWith(pre.endsWith("/") ? pre : pre + "/"))) continue;
     let st; try { st = fs.statSync(path.join(root, p)); } catch { continue; }
     if (!st.isFile() || st.size > MAX_BYTES) continue;
     out.push(p);
@@ -122,7 +123,8 @@ async function main() {
   let scope = input("scope", "changed");
   const client = gh(token);
 
-  const paths = listFiles(root);
+  const ignore = input("ignore", "").split(/[,\n]/).map((x) => x.trim().replace(/^\.?\//, "")).filter(Boolean);
+  const paths = listFiles(root, ignore);
   if (!paths.length) { log("No Python, JavaScript or TypeScript files found. Did you run actions/checkout first?"); return; }
   const corpus = paths.map((p) => ({ path: p, text: fs.readFileSync(path.join(root, p), "utf8"), lang: /\.py$/.test(p) ? "py" : "js" }));
   log(`Read ${corpus.length} code files.`);
