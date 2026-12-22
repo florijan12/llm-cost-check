@@ -28,7 +28,7 @@ ignore:
   - legacy/
   - experiments/one_off_script.py
 
-# checks to disable (finding keys: claude-cache, cache-breaker, gemini-explicit-cache, unbounded-history, model-choice, no-output-limit, batch-loop)
+# checks to disable (finding keys: claude-cache, volatile, gemini-explicit, no-limit, history, batch, model)
 disable:
   - batch-loop
 ```
