@@ -17,11 +17,17 @@ inputs:
     description: "changed: report findings in the files the pull request changes. all: report findings anywhere in the repo."
     required: false
     default: "changed"
+  sarif:
+    description: "Also write a SARIF file (llm-cost-check.sarif) so findings can show in the Security tab via github/codeql-action/upload-sarif."
+    required: false
+    default: "true"
   ignore:
     description: "Comma-separated folders or files to skip, for example vendor/,scripts/legacy.py. node_modules, dist, build, tests and examples are always skipped."
     required: false
     default: ""
 outputs:
+  sarif_file:
+    description: "Path (relative to the workspace) of the written SARIF file, when the sarif input is enabled."
   findings:
     description: "Number of findings reported."
   high:
