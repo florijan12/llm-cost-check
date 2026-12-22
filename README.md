@@ -6,6 +6,37 @@ Catch the code changes that quietly raise your Claude, OpenAI or Gemini bill **b
 - **Runs in your own CI.** Your code is read from the checked-out workspace and never sent anywhere. The only outside request is for public model prices.
 - **Fast:** about 2 seconds on a 1,000-file repo.
 
+## SARIF output for the Security tab
+
+The Action writes `llm-cost-check.sarif` (disable with `sarif: false`). Upload it and findings show up in GitHub's code scanning UI, not just the PR comment:
+
+```yaml
+      - uses: florijan12/llm-cost-check@v1
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: llm-cost-check.sarif
+```
+
+## Configure it per repo: .llm-cost-check.yml
+
+Drop a `.llm-cost-check.yml` at the repo root to add ignore paths or turn off checks that don't apply to you:
+
+```yaml
+# extra paths to skip, on top of the ignore input
+ignore:
+  - legacy/
+  - experiments/one_off_script.py
+
+# checks to disable (finding keys: claude-cache, cache-breaker, gemini-explicit-cache, unbounded-history, model-choice, no-output-limit, batch-loop)
+disable:
+  - batch-loop
+```
+
+## Prices and signup
+
+Estimates use live prices from [lesspertoken.com](https://lesspertoken.com/go/action-tool/), checked twice a day. If a fix means moving to a cheaper gateway: [SayGM gives new accounts $1 of free credit, no card needed](https://lesspertoken.com/go/action-tool/).
+
 Same checks as the free web version at **[lesspertoken.com/check](https://lesspertoken.com/check/)**.
 
 ## What it catches
