@@ -123,7 +123,25 @@ async function main() {
   let scope = input("scope", "changed");
   const client = gh(token);
 
-  const ignore = input("ignore", "").split(/[,\n]/).map((x) => x.trim().replace(/^\.?\//, "")).filter(Boolean);
+  // .llm-cost-check.yml: repo-level config. Line-based parser, no dependencies.
+  let cfgIgnore = [], cfgDisable = [];
+  const cfgPath = path.join(root, ".llm-cost-check.yml");
+  if (fs.existsSync(cfgPath)) {
+    let section = null;
+    for (const raw of fs.readFileSync(cfgPath, "utf8").split(/\r?\n/)) {
+      const line = raw.replace(/(^|\s)#.*$/, "$1").trim();
+      if (!line) continue;
+      const h = line.match(/^(ignore|disable):/i);
+      if (h) { section = h[1].toLowerCase(); continue; }
+      if (/^[A-Za-z-]+:/.test(line) && !line.startsWith("-")) { section = null; continue; }
+      const item = line.replace(/^[-\s]+/, "").replace(/^\.?\//, "").replace(/["']/g, "").trim();
+      if (!item) continue;
+      if (section === "ignore") cfgIgnore.push(item);
+      else if (section === "disable") cfgDisable.push(item.toLowerCase());
+    }
+    log(`Loaded .llm-cost-check.yml: ${cfgIgnore.length} extra ignore paths, ${cfgDisable.length} disabled checks.`);
+  }
+  const ignore = [...new Set([...input("ignore", "").split(/[,\n]/).map((x) => x.trim().replace(/^\.?\//, "")).filter(Boolean), ...cfgIgnore])];
   const paths = listFiles(root, ignore);
   if (!paths.length) { log("No Python, JavaScript or TypeScript files found. Did you run actions/checkout first?"); return; }
   const corpus = paths.map((p) => ({ path: p, text: fs.readFileSync(path.join(root, p), "utf8"), lang: /\.py$/.test(p) ? "py" : "js" }));
@@ -147,12 +165,34 @@ async function main() {
       .filter((x) => x.locs.length);
   }
 
+  if (cfgDisable.length) {
+    const before = res.findings.length;
+    res.findings = res.findings.filter((x) => !cfgDisable.includes(String(x.key || "").toLowerCase()));
+    if (before !== res.findings.length) log(`Disabled ${before - res.findings.length} finding(s) by .llm-cost-check.yml.`);
+  }
+
   // Inline annotations on the diff: GitHub shows up to 10 warnings per step, so the most severe go first.
   let shown = 0;
   for (const x of res.findings) for (const l of x.locs) {
     if (shown++ >= 10) break;
     const cmd = x.sev === 3 ? "warning" : "notice";
     log(`::${cmd} file=${escProp(l.path)},line=${l.line},title=${escProp("LLM cost: " + x.title)}::${escData(x.why)}`);
+  }
+
+  if (input("sarif", "true") !== "false") {
+    const rules = {};
+    const results = [];
+    for (const x of res.findings) {
+      const id = "lpt/" + (x.key || x.title);
+      if (!rules[id]) rules[id] = { id, name: x.title, shortDescription: { text: String(x.why).slice(0, 512) }, properties: { tags: ["llm-cost", x.sev === 3 ? "high" : "medium"] } };
+      for (const l of x.locs) results.push({ ruleId: id, level: x.sev === 3 ? "warning" : "note", message: { text: String(x.why) }, locations: [{ physicalLocation: { artifactLocation: { uri: l.path }, region: { startLine: l.line || 1 } } }] });
+    }
+    const sarif = { $schema: "https://json.schemastore.org/sarif-2.1.0.json", version: "2.1.0", runs: [{ tool: { driver: { name: "LessPerToken LLM Cost Check", informationUri: "https://lesspertoken.com/check/", rules: Object.values(rules) } }, results }] };
+    try {
+      fs.writeFileSync(path.join(root, "llm-cost-check.sarif"), JSON.stringify(sarif, null, 1));
+      if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "sarif_file=llm-cost-check.sarif\n");
+      log(`Wrote SARIF (${results.length} results) to llm-cost-check.sarif. Upload it with github/codeql-action/upload-sarif to see findings in the Security tab.`);
+    } catch (e) { log(`Couldn't write the SARIF file (${e.message}).`); }
   }
 
   const ctx = { repo, sha: (pr && pr.head && pr.head.sha) || process.env.GITHUB_SHA || "HEAD", scope };
